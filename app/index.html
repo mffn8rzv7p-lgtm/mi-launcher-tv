@@ -75,6 +75,7 @@
 </head>
 <body>
   <div class="demo" id="demo">VISTA PREVIA &middot; en el TV abre las apps de verdad</div>
+  <div id="diag" style="position:fixed;left:8px;bottom:6px;font-size:10px;color:#4a5a78;font-family:monospace;z-index:99;max-width:60vw;overflow:hidden;white-space:nowrap"></div>
   <div class="wrap">
     <header>
       <div class="hello"><div class="l1">Bienvenidos,</div><div class="l2">Familia Barrera Mesa</div></div>
@@ -141,7 +142,30 @@
   }
   function saveOrder(apps){ try{ localStorage.setItem(STORE, JSON.stringify(apps.map(function(a){return a.appId;}))); }catch(e){} }
 
-  var ONTV = (typeof tizen!=='undefined' && tizen.application);
+  function findTizen(){
+    var ws=[];
+    try{ ws.push(window); }catch(e){}
+    try{ if(window.parent && window.parent!==window) ws.push(window.parent); }catch(e){}
+    try{ if(window.top && window.top!==window) ws.push(window.top); }catch(e){}
+    for(var i=0;i<ws.length;i++){
+      try{ if(ws[i].tizen && ws[i].tizen.application && ws[i].tizen.application.launch) return ws[i].tizen; }catch(e){}
+    }
+    return null;
+  }
+  function findWebapis(){
+    var ws=[];
+    try{ ws.push(window); }catch(e){}
+    try{ if(window.parent && window.parent!==window) ws.push(window.parent); }catch(e){}
+    try{ if(window.top && window.top!==window) ws.push(window.top); }catch(e){}
+    for(var i=0;i<ws.length;i++){
+      try{ if(ws[i].webapis && ws[i].webapis.application && ws[i].webapis.application.launch) return ws[i].webapis; }catch(e){}
+    }
+    return null;
+  }
+  var UA = navigator.userAgent || '';
+  var TIZEN = findTizen();
+  var WEBAPIS = findWebapis();
+  var ONTV = !!TIZEN || !!WEBAPIS || /Tizen|SMART-?TV|SmartHub|armv7l|Maple/i.test(UA);
   var APPS = loadOrder();
   var grid = document.getElementById('grid');
   var editBtn = document.getElementById('editbtn');
@@ -205,6 +229,10 @@
 
   document.addEventListener('keydown', function(e){
     var k=e.key;
+    if(e.keyCode===10009 || k==='XF86Back' || k==='BrowserBack' || k==='GoBack'){
+      if(editMode){ setEdit(false); } else { try{ history.back(); }catch(_){ } }
+      e.preventDefault(); return;
+    }
     if(cur<0){
       if(k==='ArrowDown'){ cur=0; applyFocus(); e.preventDefault(); }
       else if(k==='Enter'){ setEdit(!editMode); e.preventDefault(); }
@@ -222,10 +250,17 @@
   });
 
   function launch(a){
-    if(ONTV){
-      try{ tizen.application.launch(a.appId, function(){}, function(){ toast('No se pudo abrir '+a.label); }); }
-      catch(err){ toast('No se pudo abrir '+a.label); }
-    } else { toast('Abriendo '+a.label+' \u2026  (demo)'); }
+    var tz = TIZEN || findTizen();
+    if(tz){
+      try{ tz.application.launch(a.appId, function(){ toast('Abriendo '+a.label); }, function(){ toast('No se pudo abrir '+a.label); }); return; }
+      catch(err){}
+    }
+    var wa = WEBAPIS || findWebapis();
+    if(wa){
+      try{ wa.application.launch(a.appId); toast('Abriendo '+a.label); return; }
+      catch(err){}
+    }
+    toast(ONTV ? ('No pude abrir '+a.label+' (sin API)') : ('Abriendo '+a.label+' \u2026  (demo)'));
   }
 
   var toastEl=document.getElementById('toast'), tm;
@@ -238,6 +273,15 @@
     var mes=['ene','feb','mar','abr','may','jun','jul','ago','sep','oct','nov','dic'];
     document.getElementById('date').textContent=dias[d.getDay()]+', '+d.getDate()+' '+mes[d.getMonth()];
   }
+  (function(){
+    function has(w,p){ try{ var o=w; p.split('.').forEach(function(x){o=o[x];}); return o?'1':'0'; }catch(e){ return '0'; } }
+    var p=null; try{ p=(window.parent&&window.parent!==window)?window.parent:null; }catch(e){}
+    var d='t:'+has(window,'tizen')+' t.app:'+has(window,'tizen.application')
+      +' w:'+has(window,'webapis')+' w.app:'+has(window,'webapis.application')
+      +(p?(' | padre t:'+has(p,'tizen')+' t.app:'+has(p,'tizen.application')):' | sin-padre')
+      +' | ONTV:'+(ONTV?'1':'0')+' | '+UA.slice(0,34);
+    try{ document.getElementById('diag').textContent=d; }catch(e){}
+  })();
   updateDemo(); tick(); setInterval(tick,20000);
   render();
 </script>
