@@ -38,8 +38,9 @@
     cursor:pointer;transition:transform .14s ease, box-shadow .14s ease, background .14s ease;
     outline:none;overflow:hidden;
   }
-  .tile .logo{font-size:1.75rem;font-weight:800;letter-spacing:.4px;color:#fff;width:100%;text-align:center;padding:0 8px}
-  .tile .name{font-size:.88rem;color:var(--muted);margin-top:.5rem;font-weight:500}
+  .tile .logo{width:100%;display:flex;align-items:center;justify-content:center;height:clamp(40px,8vh,80px)}
+  .tile .logo svg{height:100%;width:auto;max-width:74%;display:block}
+  .tile .name{font-size:.9rem;color:var(--muted);margin-top:.7rem;font-weight:500}
   .tile::after{content:"";position:absolute;inset:0;border-radius:var(--radius);box-shadow:inset 0 0 0 0 var(--ring);transition:box-shadow .14s}
   .tile:focus{transform:scale(1.07);background:#223058;z-index:2}
   .tile:focus::after{box-shadow:inset 0 0 0 3px var(--ring), 0 14px 40px rgba(0,0,0,.5)}
@@ -48,18 +49,18 @@
   .tile.grabbed::after{box-shadow:inset 0 0 0 3px var(--grab), 0 14px 40px rgba(0,0,0,.5);animation:pulse 1s infinite}
   @keyframes pulse{50%{box-shadow:inset 0 0 0 5px var(--grab),0 14px 44px rgba(0,0,0,.55)}}
 
-  .b-netflix{background:linear-gradient(145deg,#2a0a0d,#140507)}  .b-netflix .logo{color:#E50914;font-style:italic}
-  .b-prime{background:linear-gradient(145deg,#06283b,#041824)}    .b-prime .logo{color:#1FA2E1}
-  .b-disney{background:linear-gradient(145deg,#0a1744,#060e2b)}   .b-disney .logo{color:#4b9bff}
-  .b-para{background:linear-gradient(145deg,#06204a,#03122c)}     .b-para .logo{color:#4a8dff}
-  .b-max{background:linear-gradient(145deg,#1a0b3d,#0d0622)}      .b-max .logo{color:#b388ff}
-  .b-tube{background:linear-gradient(145deg,#2a0909,#160404)}     .b-tube .logo{color:#FF3B30}
-  .b-yt{background:linear-gradient(145deg,#230707,#130404)}       .b-yt .logo{color:#FF0000}
-  .b-spotify{background:linear-gradient(145deg,#0a2a16,#05170c)}  .b-spotify .logo{color:#1DB954}
-  .b-apple{background:linear-gradient(145deg,#1c1c1f,#0b0b0d)}    .b-apple .logo{color:#f5f5f7}
-  .b-live{background:linear-gradient(145deg,#06283b,#041824)}     .b-live .logo{color:#49d0b0}
-  .b-source{background:linear-gradient(145deg,#1d2433,#0f131d)}   .b-source .logo{color:#cfd8ea}
-  .b-web{background:linear-gradient(145deg,#182238,#0d1322)}      .b-web .logo{color:#9fb3d8}
+  .b-netflix{background:linear-gradient(145deg,#2a0a0d,#140507)}
+  .b-prime{background:linear-gradient(145deg,#06283b,#041824)}
+  .b-disney{background:linear-gradient(145deg,#0a1744,#060e2b)}
+  .b-para{background:linear-gradient(145deg,#06204a,#03122c)}
+  .b-max{background:linear-gradient(145deg,#1a0b3d,#0d0622)}
+  .b-tube{background:linear-gradient(145deg,#2a0909,#160404)}
+  .b-yt{background:linear-gradient(145deg,#230707,#130404)}
+  .b-spotify{background:linear-gradient(145deg,#0a2a16,#05170c)}
+  .b-apple{background:linear-gradient(145deg,#1c1c1f,#0b0b0d)}
+  .b-live{background:linear-gradient(145deg,#06283b,#041824)}
+  .b-source{background:linear-gradient(145deg,#1d2433,#0f131d)}
+  .b-web{background:linear-gradient(145deg,#182238,#0d1322)}
 
   footer{margin-top:2.6vh;color:var(--muted);font-size:.9rem;display:flex;gap:1.6rem;align-items:center;min-height:1.4rem}
   .kbd{background:#20293f;border:1px solid #2c3850;border-radius:7px;padding:.12rem .5rem;font-size:.8rem;color:#c5d0e6}
@@ -73,7 +74,7 @@
 </style>
 </head>
 <body>
-  <div class="demo" id="demo">VISTA PREVIA · en el TV abre las apps de verdad</div>
+  <div class="demo" id="demo">VISTA PREVIA &middot; en el TV abre las apps de verdad</div>
   <div class="wrap">
     <header>
       <div class="hello"><div class="l1">Bienvenidos,</div><div class="l2">Familia Barrera Mesa</div></div>
@@ -92,23 +93,38 @@
   <div class="toast" id="toast"></div>
 
 <script>
+  // Iconos SVG dibujados (sin fuentes ni internet: siempre se ven en el TV)
+  var ICONS = {
+    netflix:'<svg viewBox="0 0 48 48"><g fill="#E50914"><rect x="13" y="6" width="6" height="36"/><rect x="29" y="6" width="6" height="36"/><polygon points="13,6 19,6 35,42 29,42"/></g></svg>',
+    prime:'<svg viewBox="0 0 48 48"><path d="M9 27 C20 36 32 34 40 25" fill="none" stroke="#1FA2E1" stroke-width="4.5" stroke-linecap="round"/><path d="M40 25 l-1.2 6 l-5.6 -3.2 z" fill="#1FA2E1"/></svg>',
+    disney:'<svg viewBox="0 0 48 48"><g fill="#6fb4ff"><path d="M19 7 l3 8.5 8.5 3 -8.5 3 -3 8.5 -3 -8.5 -8.5 -3 8.5 -3 z"/><circle cx="35" cy="13" r="2.2"/><circle cx="34" cy="31" r="1.7"/></g><path d="M31 33 h6 M34 30 v6" stroke="#fff" stroke-width="2.2" stroke-linecap="round"/></svg>',
+    para:'<svg viewBox="0 0 48 48"><path d="M24 13 L37 37 H11 Z" fill="none" stroke="#6aa6ff" stroke-width="3" stroke-linejoin="round"/><g fill="#6aa6ff"><circle cx="24" cy="9.5" r="1.7"/><circle cx="16.5" cy="12.5" r="1.4"/><circle cx="31.5" cy="12.5" r="1.4"/><circle cx="11" cy="17.5" r="1.2"/><circle cx="37" cy="17.5" r="1.2"/></g></svg>',
+    max:'<svg viewBox="0 0 48 48"><path d="M8 38 V11 L24 30 L40 11 V38" fill="none" stroke="#c6a3ff" stroke-width="4.5" stroke-linecap="round" stroke-linejoin="round"/></svg>',
+    tube:'<svg viewBox="0 0 48 48"><rect x="5" y="13" width="38" height="22" rx="6" fill="#FF3B30"/><path d="M20 20 L31 24 L20 28 Z" fill="#fff"/></svg>',
+    yt:'<svg viewBox="0 0 48 48"><rect x="5" y="13" width="38" height="22" rx="6" fill="#FF0000"/><path d="M20 20 L31 24 L20 28 Z" fill="#fff"/></svg>',
+    spotify:'<svg viewBox="0 0 48 48"><circle cx="24" cy="24" r="17" fill="#1DB954"/><g fill="none" stroke="#07230f" stroke-width="3" stroke-linecap="round"><path d="M14 19 Q24 16 34 21"/><path d="M15 25 Q24 22.5 32 26.5"/><path d="M16 30 Q24 28.3 30 31"/></g></svg>',
+    apple:'<svg viewBox="0 0 48 48"><path d="M31 25 c0 -3 2 -4.6 3 -5.3 c-1.6 -2.4 -4 -2.7 -5 -2.7 c-2.1 -0.2 -4.1 1.2 -5.2 1.2 c-1.1 0 -2.8 -1.2 -4.6 -1.1 c-2.4 0.03 -4.6 1.4 -5.8 3.5 c-2.5 4.4 -0.6 10.8 1.8 14.3 c1.2 1.7 2.6 3.6 4.4 3.5 c1.8 -0.07 2.4 -1.1 4.6 -1.1 c2.1 0 2.7 1.1 4.6 1.1 c1.9 -0.03 3.1 -1.7 4.3 -3.4 c1 -1.5 1.5 -3 1.6 -3.1 c-0.04 -0.02 -3.6 -1.4 -3.7 -5.6 z" fill="#f5f5f7"/><path d="M27 14.5 c1 -1.2 1.7 -2.9 1.5 -4.5 c-1.4 0.06 -3.1 1 -4.1 2.1 c-0.9 1 -1.7 2.7 -1.5 4.3 c1.6 0.12 3.1 -0.8 4.1 -1.9 z" fill="#f5f5f7"/></svg>',
+    live:'<svg viewBox="0 0 48 48"><circle cx="24" cy="24" r="4.5" fill="#49d0b0"/><g fill="none" stroke="#49d0b0" stroke-width="3" stroke-linecap="round"><path d="M16 15 a12 12 0 0 0 0 18"/><path d="M32 15 a12 12 0 0 1 0 18"/><path d="M10.5 10 a19 19 0 0 0 0 28"/><path d="M37.5 10 a19 19 0 0 1 0 28"/></g></svg>',
+    source:'<svg viewBox="0 0 48 48"><rect x="8" y="12" width="32" height="22" rx="3" fill="none" stroke="#cfd8ea" stroke-width="3"/><g fill="none" stroke="#cfd8ea" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"><path d="M17 23 H30"/><path d="M26 19 L30 23 L26 27"/></g></svg>',
+    web:'<svg viewBox="0 0 48 48"><g fill="none" stroke="#9fb3d8" stroke-width="2.6"><circle cx="24" cy="24" r="15"/><ellipse cx="24" cy="24" rx="6.5" ry="15"/><path d="M10 19 H38 M10 29 H38"/></g></svg>'
+  };
+
   var DEFAULT_APPS = [
-    {label:"Netflix",      logo:"NETFLIX",      brand:"b-netflix", appId:"org.tizen.netflix-app"},
-    {label:"Prime Video",  logo:"prime",        brand:"b-prime",   appId:"org.tizen.primevideo"},
-    {label:"Disney+",      logo:"Disney+",      brand:"b-disney",  appId:"MCmYXNxgcu.DisneyPlus"},
-    {label:"Paramount+",   logo:"Paramount+",   brand:"b-para",    appId:"rJyOSqC6Up.PPlusIntl"},
-    {label:"HBO Max",      logo:"MAX",          brand:"b-max",     appId:"5b8c3eb16b.BeamCTVDev"},
-    {label:"TizenTube",    logo:"\u25B6 Tube",  brand:"b-tube",    appId:"xvvl3S1TT1.TizenTubeStandalone"},
-    {label:"YouTube",      logo:"YouTube",      brand:"b-yt",      appId:"com.samsung.tv.cobalt-yt"},
-    {label:"Spotify",      logo:"Spotify",      brand:"b-spotify", appId:"rJeHak5zRg.Spotify"},
-    {label:"Apple TV",     logo:"\uF8FF TV",    brand:"b-apple",   appId:"com.samsung.tv.aria-video"},
-    {label:"TV en Vivo",   logo:"\u25C9 En vivo",brand:"b-live",   appId:"com.samsung.tv.coba.livetv"},
-    {label:"Fuente / HDMI",logo:"\u21C4 Fuente",brand:"b-source",  appId:"com.samsung.tv.coba.source"},
-    {label:"Internet",     logo:"\u25C9 Web",   brand:"b-web",     appId:"org.tizen.browser"}
+    {label:"Netflix",      icon:"netflix", brand:"b-netflix", appId:"org.tizen.netflix-app"},
+    {label:"Prime Video",  icon:"prime",   brand:"b-prime",   appId:"org.tizen.primevideo"},
+    {label:"Disney+",      icon:"disney",  brand:"b-disney",  appId:"MCmYXNxgcu.DisneyPlus"},
+    {label:"Paramount+",   icon:"para",    brand:"b-para",    appId:"rJyOSqC6Up.PPlusIntl"},
+    {label:"HBO Max",      icon:"max",     brand:"b-max",     appId:"5b8c3eb16b.BeamCTVDev"},
+    {label:"TizenTube",    icon:"tube",    brand:"b-tube",    appId:"xvvl3S1TT1.TizenTubeStandalone"},
+    {label:"YouTube",      icon:"yt",      brand:"b-yt",      appId:"com.samsung.tv.cobalt-yt"},
+    {label:"Spotify",      icon:"spotify", brand:"b-spotify", appId:"rJeHak5zRg.Spotify"},
+    {label:"Apple TV",     icon:"apple",   brand:"b-apple",   appId:"com.samsung.tv.aria-video"},
+    {label:"TV en Vivo",   icon:"live",    brand:"b-live",    appId:"com.samsung.tv.coba.livetv"},
+    {label:"Fuente / HDMI",icon:"source",  brand:"b-source",  appId:"com.samsung.tv.coba.source"},
+    {label:"Internet",     icon:"web",     brand:"b-web",     appId:"org.tizen.browser"}
   ];
   var COLS = 5, STORE = "mlOrder_v1";
 
-  // Aplica el orden guardado (y agrega apps nuevas al final)
   function loadOrder(){
     var apps = DEFAULT_APPS.slice();
     try{
@@ -125,11 +141,24 @@
   }
   function saveOrder(apps){ try{ localStorage.setItem(STORE, JSON.stringify(apps.map(function(a){return a.appId;}))); }catch(e){} }
 
+  var ONTV = (typeof tizen!=='undefined' && tizen.application);
   var APPS = loadOrder();
   var grid = document.getElementById('grid');
   var editBtn = document.getElementById('editbtn');
-  var hint = document.getElementById('hint');
-  var editMode = false, grabbed = -1, cur = 0;   // cur = -1 => botón Reordenar; >=0 => tile
+  var demo = document.getElementById('demo');
+  var editMode = false, grabbed = -1, cur = 0;
+
+  function updateDemo(){
+    if(editMode){
+      demo.style.display='block';
+      demo.textContent='MODO REORDENAR \u00b7 Enter toma/suelta un \u00edcono, flechas lo mueven';
+    } else if(ONTV){
+      demo.style.display='none';
+    } else {
+      demo.style.display='block';
+      demo.textContent='VISTA PREVIA \u00b7 en el TV abre las apps de verdad';
+    }
+  }
 
   function render(){
     grid.innerHTML = "";
@@ -137,7 +166,7 @@
       var t = document.createElement('div');
       t.className = 'tile '+a.brand + (i===grabbed?' grabbed':'');
       t.tabIndex = -1;
-      t.innerHTML = '<div class="logo">'+a.logo+'</div><div class="name">'+a.label+'</div>';
+      t.innerHTML = '<div class="logo">'+(ICONS[a.icon]||'')+'</div><div class="name">'+a.label+'</div>';
       t.addEventListener('click', function(){ cur=i; if(editMode){ toggleGrab(); } else { launch(a); } });
       grid.appendChild(t);
     });
@@ -153,9 +182,7 @@
     editMode=on; grabbed=-1;
     document.body.classList.toggle('edit',on);
     editBtn.innerHTML = on ? '&#10003; Listo' : '&#9998; Reordenar';
-    document.getElementById('demo').textContent = on
-      ? 'MODO REORDENAR \u00b7 Enter toma/suelta un \u00edcono, flechas lo mueven'
-      : 'VISTA PREVIA \u00b7 en el TV abre las apps de verdad';
+    updateDemo();
     render();
   }
   function toggleGrab(){
@@ -165,10 +192,10 @@
   function move(delta){
     var j = cur+delta;
     if(j<0||j>=APPS.length) return;
-    if(grabbed===cur){                 // mover el ícono tomado
+    if(grabbed===cur){
       var tmp=APPS[cur]; APPS[cur]=APPS[j]; APPS[j]=tmp;
       cur=j; grabbed=j; render();
-    } else {                           // solo mover el foco
+    } else {
       cur=j; applyFocus();
     }
   }
@@ -178,7 +205,7 @@
 
   document.addEventListener('keydown', function(e){
     var k=e.key;
-    if(cur<0){ // foco en botón Reordenar
+    if(cur<0){
       if(k==='ArrowDown'){ cur=0; applyFocus(); e.preventDefault(); }
       else if(k==='Enter'){ setEdit(!editMode); e.preventDefault(); }
       return;
@@ -187,7 +214,7 @@
     else if(k==='ArrowLeft'){ move(-1); e.preventDefault(); }
     else if(k==='ArrowDown'){ if(cur+COLS<APPS.length) move(COLS); e.preventDefault(); }
     else if(k==='ArrowUp'){
-      if(cur<COLS && grabbed<0){ cur=-1; applyFocus(); }   // sube al botón
+      if(cur<COLS && grabbed<0){ cur=-1; applyFocus(); }
       else if(cur-COLS>=0) move(-COLS);
       e.preventDefault();
     }
@@ -195,8 +222,7 @@
   });
 
   function launch(a){
-    var real = (typeof tizen!=='undefined' && tizen.application);
-    if(real){
+    if(ONTV){
       try{ tizen.application.launch(a.appId, function(){}, function(){ toast('No se pudo abrir '+a.label); }); }
       catch(err){ toast('No se pudo abrir '+a.label); }
     } else { toast('Abriendo '+a.label+' \u2026  (demo)'); }
@@ -212,7 +238,7 @@
     var mes=['ene','feb','mar','abr','may','jun','jul','ago','sep','oct','nov','dic'];
     document.getElementById('date').textContent=dias[d.getDay()]+', '+d.getDate()+' '+mes[d.getMonth()];
   }
-  tick(); setInterval(tick,20000);
+  updateDemo(); tick(); setInterval(tick,20000);
   render();
 </script>
 </body>

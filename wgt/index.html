@@ -1,0 +1,219 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Mi Launcher</title>
+<style>
+  :root{
+    --bg1:#0b1220; --bg2:#131a2e; --fg:#eef2fb; --muted:#8b96b0;
+    --tile:#1a2338; --ring:#5ab0ff; --grab:#ffb020; --radius:18px;
+  }
+  *{box-sizing:border-box;margin:0;padding:0}
+  html,body{height:100%}
+  body{
+    font-family:-apple-system,"Segoe UI",Roboto,system-ui,sans-serif;
+    color:var(--fg); overflow:hidden;
+    background:
+      radial-gradient(1200px 700px at 15% -10%, #1e2b4d 0%, transparent 55%),
+      radial-gradient(1000px 600px at 110% 120%, #22314f 0%, transparent 50%),
+      linear-gradient(160deg,var(--bg1),var(--bg2));
+  }
+  .wrap{height:100%;display:flex;flex-direction:column;padding:4vh 5vw}
+  header{display:flex;justify-content:space-between;align-items:flex-end;margin-bottom:3.4vh}
+  .hello .l1{font-size:1.15rem;font-weight:500;color:var(--muted);letter-spacing:.3px}
+  .hello .l2{font-size:2.5rem;font-weight:700;letter-spacing:.2px;margin-top:.15rem}
+  .right{display:flex;flex-direction:column;align-items:flex-end;gap:1rem}
+  .clock{text-align:right}
+  .clock .t{font-size:3.2rem;font-weight:700;line-height:1;font-variant-numeric:tabular-nums}
+  .clock .d{font-size:.95rem;color:var(--muted);margin-top:.4rem;text-transform:capitalize}
+  .editbtn{background:#1a2338;border:1px solid #2c3850;color:#c5d0e6;border-radius:12px;
+    padding:.55rem 1rem;font-size:.95rem;cursor:pointer;outline:none;transition:all .14s}
+  .editbtn:focus{transform:scale(1.06);box-shadow:inset 0 0 0 3px var(--ring)}
+
+  .grid{flex:1;display:grid;gap:2vh 1.6vw;align-content:start;grid-template-columns:repeat(5,1fr)}
+  .tile{
+    position:relative;border-radius:var(--radius);background:var(--tile);
+    aspect-ratio:16/10;display:flex;flex-direction:column;justify-content:center;align-items:center;
+    cursor:pointer;transition:transform .14s ease, box-shadow .14s ease, background .14s ease;
+    outline:none;overflow:hidden;
+  }
+  .tile .logo{font-size:1.75rem;font-weight:800;letter-spacing:.4px;color:#fff;width:100%;text-align:center;padding:0 8px}
+  .tile .name{font-size:.88rem;color:var(--muted);margin-top:.5rem;font-weight:500}
+  .tile::after{content:"";position:absolute;inset:0;border-radius:var(--radius);box-shadow:inset 0 0 0 0 var(--ring);transition:box-shadow .14s}
+  .tile:focus{transform:scale(1.07);background:#223058;z-index:2}
+  .tile:focus::after{box-shadow:inset 0 0 0 3px var(--ring), 0 14px 40px rgba(0,0,0,.5)}
+  .tile:focus .name{color:#dfe8ff}
+  .tile.grabbed{transform:scale(1.07)}
+  .tile.grabbed::after{box-shadow:inset 0 0 0 3px var(--grab), 0 14px 40px rgba(0,0,0,.5);animation:pulse 1s infinite}
+  @keyframes pulse{50%{box-shadow:inset 0 0 0 5px var(--grab),0 14px 44px rgba(0,0,0,.55)}}
+
+  .b-netflix{background:linear-gradient(145deg,#2a0a0d,#140507)}  .b-netflix .logo{color:#E50914;font-style:italic}
+  .b-prime{background:linear-gradient(145deg,#06283b,#041824)}    .b-prime .logo{color:#1FA2E1}
+  .b-disney{background:linear-gradient(145deg,#0a1744,#060e2b)}   .b-disney .logo{color:#4b9bff}
+  .b-para{background:linear-gradient(145deg,#06204a,#03122c)}     .b-para .logo{color:#4a8dff}
+  .b-max{background:linear-gradient(145deg,#1a0b3d,#0d0622)}      .b-max .logo{color:#b388ff}
+  .b-tube{background:linear-gradient(145deg,#2a0909,#160404)}     .b-tube .logo{color:#FF3B30}
+  .b-yt{background:linear-gradient(145deg,#230707,#130404)}       .b-yt .logo{color:#FF0000}
+  .b-spotify{background:linear-gradient(145deg,#0a2a16,#05170c)}  .b-spotify .logo{color:#1DB954}
+  .b-apple{background:linear-gradient(145deg,#1c1c1f,#0b0b0d)}    .b-apple .logo{color:#f5f5f7}
+  .b-live{background:linear-gradient(145deg,#06283b,#041824)}     .b-live .logo{color:#49d0b0}
+  .b-source{background:linear-gradient(145deg,#1d2433,#0f131d)}   .b-source .logo{color:#cfd8ea}
+  .b-web{background:linear-gradient(145deg,#182238,#0d1322)}      .b-web .logo{color:#9fb3d8}
+
+  footer{margin-top:2.6vh;color:var(--muted);font-size:.9rem;display:flex;gap:1.6rem;align-items:center;min-height:1.4rem}
+  .kbd{background:#20293f;border:1px solid #2c3850;border-radius:7px;padding:.12rem .5rem;font-size:.8rem;color:#c5d0e6}
+  .toast{position:fixed;left:50%;bottom:7vh;transform:translateX(-50%) translateY(20px);
+    background:#0f1626;border:1px solid #2c3850;color:#fff;padding:.9rem 1.5rem;border-radius:12px;
+    font-size:1.05rem;opacity:0;pointer-events:none;transition:all .25s;box-shadow:0 12px 40px rgba(0,0,0,.5)}
+  .toast.show{opacity:1;transform:translateX(-50%) translateY(0)}
+  .demo{position:fixed;top:1.1vh;left:50%;transform:translateX(-50%);
+    background:#20293f;color:#8b96b0;font-size:.72rem;padding:.2rem .7rem;border-radius:20px;letter-spacing:.5px}
+  body.edit .demo{background:#3a2e12;color:#ffcf7a}
+</style>
+</head>
+<body>
+  <div class="demo" id="demo">VISTA PREVIA · en el TV abre las apps de verdad</div>
+  <div class="wrap">
+    <header>
+      <div class="hello"><div class="l1">Bienvenidos,</div><div class="l2">Familia Barrera Mesa</div></div>
+      <div class="right">
+        <button class="editbtn" id="editbtn">&#9998; Reordenar</button>
+        <div class="clock"><div class="t" id="time">--:--</div><div class="d" id="date">&mdash;</div></div>
+      </div>
+    </header>
+    <main class="grid" id="grid"></main>
+    <footer id="hint">
+      <span><span class="kbd">&#9664; &#9650; &#9660; &#9654;</span> moverte</span>
+      <span><span class="kbd">Enter</span> abrir</span>
+      <span><span class="kbd">Return</span> salir al Smart Hub</span>
+    </footer>
+  </div>
+  <div class="toast" id="toast"></div>
+
+<script>
+  var DEFAULT_APPS = [
+    {label:"Netflix",      logo:"NETFLIX",      brand:"b-netflix", appId:"org.tizen.netflix-app"},
+    {label:"Prime Video",  logo:"prime",        brand:"b-prime",   appId:"org.tizen.primevideo"},
+    {label:"Disney+",      logo:"Disney+",      brand:"b-disney",  appId:"MCmYXNxgcu.DisneyPlus"},
+    {label:"Paramount+",   logo:"Paramount+",   brand:"b-para",    appId:"rJyOSqC6Up.PPlusIntl"},
+    {label:"HBO Max",      logo:"MAX",          brand:"b-max",     appId:"5b8c3eb16b.BeamCTVDev"},
+    {label:"TizenTube",    logo:"\u25B6 Tube",  brand:"b-tube",    appId:"xvvl3S1TT1.TizenTubeStandalone"},
+    {label:"YouTube",      logo:"YouTube",      brand:"b-yt",      appId:"com.samsung.tv.cobalt-yt"},
+    {label:"Spotify",      logo:"Spotify",      brand:"b-spotify", appId:"rJeHak5zRg.Spotify"},
+    {label:"Apple TV",     logo:"\uF8FF TV",    brand:"b-apple",   appId:"com.samsung.tv.aria-video"},
+    {label:"TV en Vivo",   logo:"\u25C9 En vivo",brand:"b-live",   appId:"com.samsung.tv.coba.livetv"},
+    {label:"Fuente / HDMI",logo:"\u21C4 Fuente",brand:"b-source",  appId:"com.samsung.tv.coba.source"},
+    {label:"Internet",     logo:"\u25C9 Web",   brand:"b-web",     appId:"org.tizen.browser"}
+  ];
+  var COLS = 5, STORE = "mlOrder_v1";
+
+  // Aplica el orden guardado (y agrega apps nuevas al final)
+  function loadOrder(){
+    var apps = DEFAULT_APPS.slice();
+    try{
+      var saved = JSON.parse(localStorage.getItem(STORE) || "null");
+      if(saved && saved.length){
+        var byId = {}; apps.forEach(function(a){byId[a.appId]=a;});
+        var out = [];
+        saved.forEach(function(id){ if(byId[id]){ out.push(byId[id]); delete byId[id]; } });
+        apps.forEach(function(a){ if(byId[a.appId]) out.push(a); });
+        apps = out;
+      }
+    }catch(e){}
+    return apps;
+  }
+  function saveOrder(apps){ try{ localStorage.setItem(STORE, JSON.stringify(apps.map(function(a){return a.appId;}))); }catch(e){} }
+
+  var APPS = loadOrder();
+  var grid = document.getElementById('grid');
+  var editBtn = document.getElementById('editbtn');
+  var hint = document.getElementById('hint');
+  var editMode = false, grabbed = -1, cur = 0;   // cur = -1 => botón Reordenar; >=0 => tile
+
+  function render(){
+    grid.innerHTML = "";
+    APPS.forEach(function(a,i){
+      var t = document.createElement('div');
+      t.className = 'tile '+a.brand + (i===grabbed?' grabbed':'');
+      t.tabIndex = -1;
+      t.innerHTML = '<div class="logo">'+a.logo+'</div><div class="name">'+a.label+'</div>';
+      t.addEventListener('click', function(){ cur=i; if(editMode){ toggleGrab(); } else { launch(a); } });
+      grid.appendChild(t);
+    });
+    applyFocus();
+  }
+  function tiles(){ return Array.prototype.slice.call(grid.children); }
+  function applyFocus(){
+    if(cur<0){ editBtn.focus(); }
+    else { var ts=tiles(); if(ts[cur]) ts[cur].focus(); }
+  }
+
+  function setEdit(on){
+    editMode=on; grabbed=-1;
+    document.body.classList.toggle('edit',on);
+    editBtn.innerHTML = on ? '&#10003; Listo' : '&#9998; Reordenar';
+    document.getElementById('demo').textContent = on
+      ? 'MODO REORDENAR \u00b7 Enter toma/suelta un \u00edcono, flechas lo mueven'
+      : 'VISTA PREVIA \u00b7 en el TV abre las apps de verdad';
+    render();
+  }
+  function toggleGrab(){
+    if(grabbed===cur){ grabbed=-1; saveOrder(APPS); render(); toast('\u00cdcono colocado'); }
+    else { grabbed=cur; render(); }
+  }
+  function move(delta){
+    var j = cur+delta;
+    if(j<0||j>=APPS.length) return;
+    if(grabbed===cur){                 // mover el ícono tomado
+      var tmp=APPS[cur]; APPS[cur]=APPS[j]; APPS[j]=tmp;
+      cur=j; grabbed=j; render();
+    } else {                           // solo mover el foco
+      cur=j; applyFocus();
+    }
+  }
+
+  editBtn.addEventListener('click', function(){ setEdit(!editMode); });
+  editBtn.addEventListener('focus', function(){ cur=-1; });
+
+  document.addEventListener('keydown', function(e){
+    var k=e.key;
+    if(cur<0){ // foco en botón Reordenar
+      if(k==='ArrowDown'){ cur=0; applyFocus(); e.preventDefault(); }
+      else if(k==='Enter'){ setEdit(!editMode); e.preventDefault(); }
+      return;
+    }
+    if(k==='ArrowRight'){ move(1); e.preventDefault(); }
+    else if(k==='ArrowLeft'){ move(-1); e.preventDefault(); }
+    else if(k==='ArrowDown'){ if(cur+COLS<APPS.length) move(COLS); e.preventDefault(); }
+    else if(k==='ArrowUp'){
+      if(cur<COLS && grabbed<0){ cur=-1; applyFocus(); }   // sube al botón
+      else if(cur-COLS>=0) move(-COLS);
+      e.preventDefault();
+    }
+    else if(k==='Enter'){ if(editMode){ toggleGrab(); } else { launch(APPS[cur]); } e.preventDefault(); }
+  });
+
+  function launch(a){
+    var real = (typeof tizen!=='undefined' && tizen.application);
+    if(real){
+      try{ tizen.application.launch(a.appId, function(){}, function(){ toast('No se pudo abrir '+a.label); }); }
+      catch(err){ toast('No se pudo abrir '+a.label); }
+    } else { toast('Abriendo '+a.label+' \u2026  (demo)'); }
+  }
+
+  var toastEl=document.getElementById('toast'), tm;
+  function toast(m){ toastEl.textContent=m; toastEl.classList.add('show'); clearTimeout(tm); tm=setTimeout(function(){toastEl.classList.remove('show');},1500); }
+
+  function tick(){
+    var d=new Date();
+    document.getElementById('time').textContent=String(d.getHours()).padStart(2,'0')+':'+String(d.getMinutes()).padStart(2,'0');
+    var dias=['domingo','lunes','martes','mi\u00e9rcoles','jueves','viernes','s\u00e1bado'];
+    var mes=['ene','feb','mar','abr','may','jun','jul','ago','sep','oct','nov','dic'];
+    document.getElementById('date').textContent=dias[d.getDay()]+', '+d.getDate()+' '+mes[d.getMonth()];
+  }
+  tick(); setInterval(tick,20000);
+  render();
+</script>
+</body>
+</html>
