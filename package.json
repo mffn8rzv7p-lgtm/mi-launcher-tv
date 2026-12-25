@@ -1,0 +1,10 @@
+{
+  "name": "mi-launcher-tv",
+  "version": "1.0.0",
+  "description": "Launcher propio y ligero para Samsung Tizen TV (modulo TizenBrew)",
+  "packageType": "app",
+  "appName": "Mi Launcher",
+  "appPath": "app/index.html",
+  "keys": [],
+  "evaluateScriptOnDocumentStart": false
+}
